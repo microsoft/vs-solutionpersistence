@@ -62,11 +62,19 @@ internal sealed class SlnxFile
     // Keep track of user project and file paths to preserve the user's path separators.
     internal Dictionary<string, string> UserPaths { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Gets the model paths of projects marked with the DefaultStartup attribute when the file was read.
+    /// The model has no representation of this attribute, so it is tracked here to preserve it when
+    /// project elements are recreated (e.g. when a project is moved to another folder or a folder is renamed).
+    /// </summary>
+    internal HashSet<string> DefaultStartupProjects { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
     internal bool Tarnished { get; private set; }
 
     internal SolutionModel ToModel()
     {
         this.UserPaths.Clear();
+        this.DefaultStartupProjects.Clear();
         SolutionModel model = this.Solution?.ToModel() ?? new SolutionModel() { StringTable = this.StringTable };
         model.SerializerExtension = new SlnXmlModelExtension(SolutionSerializers.SlnXml, this.SerializationSettings, root: this);
         return model;

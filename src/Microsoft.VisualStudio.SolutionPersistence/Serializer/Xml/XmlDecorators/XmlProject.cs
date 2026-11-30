@@ -132,6 +132,7 @@ internal sealed partial class XmlProject(SlnxFile root, XmlFolder? xmlParentFold
             if (this.DefaultStartup)
             {
                 solution.MoveProjectFirst(projectModel);
+                _ = this.Root.DefaultStartupProjects.Add(projectModel.FilePath);
             }
 
             this.Root.UserPaths[projectModel.FilePath] = this.Path;
