@@ -110,4 +110,101 @@ public sealed class Project
         Assert.Equal("DefaultStartup.csproj", firstProject.FilePath);
         Assert.Equal(firstItem, firstProject);
     }
+
+    /// <summary>
+    /// Ensure the DefaultStartup attribute is kept when changes cause the project element to be recreated.
+    /// </summary>
+    /// <param name="change">The solution change to apply before saving.</param>
+    [Theory]
+    [InlineData("RenameParentFolder")]
+    [InlineData("MoveToRoot")]
+    [InlineData("MoveToOtherFolder")]
+    [InlineData("AddAndRemoveItems")]
+    public async Task DefaultStartupPreservedAsync(string change)
+    {
+        ResourceStream defaultStartupSolution = SlnAssets.LoadResource("DefaultStartup.slnx");
+        SolutionModel solution = await SolutionSerializers.SlnXml.OpenAsync(defaultStartupSolution.Stream, CancellationToken.None);
+        SolutionProjectModel startupProject = solution.SolutionProjects[0];
+
+        switch (change)
+        {
+            case "RenameParentFolder":
+                startupProject.Parent!.Name = "RenamedFolder";
+                break;
+            case "MoveToRoot":
+                startupProject.MoveToFolder(null);
+                break;
+            case "MoveToOtherFolder":
+                startupProject.MoveToFolder(solution.FindFolder("/FolderForest/Oak/"));
+                break;
+            case "AddAndRemoveItems":
+                _ = solution.AddProject(Path.Join("NewProject", "NewProject.csproj"));
+                _ = solution.AddFolder("/NewFolder/");
+                Assert.True(solution.RemoveProject(solution.FindProject(Path.Join("src", "CoreConsole", "CoreConsole.csproj"))!));
+                Assert.True(solution.RemoveFolder(solution.FindFolder("/FolderForest/Pine/")!));
+                break;
+        }
+
+        (SolutionModel reserializedSolution, FileContents fileContents) = await SaveAndReopenModelAsync(SolutionSerializers.SlnXml, solution);
+
+        Assert.Equal("DefaultStartup.csproj", reserializedSolution.SolutionProjects[0].FilePath);
+
+        // The attribute should only be on one project.
+        const string defaultStartupAttribute = "DefaultStartup=\"true\"";
+        int firstIndex = fileContents.FullString.IndexOf(defaultStartupAttribute, StringComparison.Ordinal);
+        Assert.True(firstIndex >= 0);
+        Assert.Equal(-1, fileContents.FullString.IndexOf(defaultStartupAttribute, firstIndex + 1, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Ensure the DefaultStartup attribute is kept when a new model is created that reuses the serializer extension.
+    /// This is how Visual Studio saves the solution.
+    /// </summary>
+    [Fact]
+    public async Task DefaultStartupPreservedInRebuiltModelAsync()
+    {
+        ResourceStream defaultStartupSolution = SlnAssets.LoadResource("DefaultStartup.slnx");
+        SolutionModel original = await SolutionSerializers.SlnXml.OpenAsync(defaultStartupSolution.Stream, CancellationToken.None);
+
+        SolutionModel rebuilt = new SolutionModel()
+        {
+            StringTable = original.StringTable,
+            SerializerExtension = original.SerializerExtension,
+        };
+
+        // Recreate the solution the same way, except the startup project is moved to the root.
+        foreach (SolutionFolderModel folder in original.SolutionFolders)
+        {
+            _ = rebuilt.AddFolder(folder.Path);
+        }
+
+        foreach (SolutionProjectModel project in original.SolutionProjects)
+        {
+            SolutionFolderModel? folder = project.FilePath == "DefaultStartup.csproj" || project.Parent is null ? null : rebuilt.FindFolder(project.Parent.Path);
+            SolutionProjectModel rebuiltProject = rebuilt.AddProject(project.FilePath, project.Type, folder);
+            rebuiltProject.DisplayName = project.DisplayName;
+        }
+
+        (SolutionModel reserializedSolution, FileContents fileContents) = await SaveAndReopenModelAsync(SolutionSerializers.SlnXml, rebuilt);
+
+        Assert.Equal("DefaultStartup.csproj", reserializedSolution.SolutionProjects[0].FilePath);
+        Assert.Contains("<Project Path=\"DefaultStartup.csproj\" DefaultStartup=\"true\" />", fileContents.FullString);
+    }
+
+    /// <summary>
+    /// Ensure the DefaultStartup attribute is not added to a project that replaces the startup project.
+    /// </summary>
+    [Fact]
+    public async Task DefaultStartupNotAddedToOtherProjectsAsync()
+    {
+        ResourceStream defaultStartupSolution = SlnAssets.LoadResource("DefaultStartup.slnx");
+        SolutionModel solution = await SolutionSerializers.SlnXml.OpenAsync(defaultStartupSolution.Stream, CancellationToken.None);
+
+        Assert.True(solution.RemoveProject(solution.SolutionProjects[0]));
+        _ = solution.AddProject(Path.Join("NewProject", "NewProject.csproj"), folder: solution.FindFolder("/SolutionFolder/"));
+
+        (SolutionModel _, FileContents fileContents) = await SaveAndReopenModelAsync(SolutionSerializers.SlnXml, solution);
+
+        Assert.DoesNotContain("DefaultStartup=", fileContents.FullString);
+    }
 }
