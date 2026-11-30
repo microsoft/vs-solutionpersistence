@@ -114,11 +114,12 @@ public sealed class Project
     /// <summary>
     /// Ensure the DefaultStartup attribute is kept when changes cause the project element to be recreated.
     /// </summary>
-    [Test]
-    [Arguments("RenameParentFolder")]
-    [Arguments("MoveToRoot")]
-    [Arguments("MoveToOtherFolder")]
-    [Arguments("AddAndRemoveItems")]
+    /// <param name="change">The solution change to apply before saving.</param>
+    [Theory]
+    [InlineData("RenameParentFolder")]
+    [InlineData("MoveToRoot")]
+    [InlineData("MoveToOtherFolder")]
+    [InlineData("AddAndRemoveItems")]
     public async Task DefaultStartupPreservedAsync(string change)
     {
         ResourceStream defaultStartupSolution = SlnAssets.LoadResource("DefaultStartup.slnx");
@@ -159,7 +160,7 @@ public sealed class Project
     /// Ensure the DefaultStartup attribute is kept when a new model is created that reuses the serializer extension.
     /// This is how Visual Studio saves the solution.
     /// </summary>
-    [Test]
+    [Fact]
     public async Task DefaultStartupPreservedInRebuiltModelAsync()
     {
         ResourceStream defaultStartupSolution = SlnAssets.LoadResource("DefaultStartup.slnx");
@@ -193,7 +194,7 @@ public sealed class Project
     /// <summary>
     /// Ensure the DefaultStartup attribute is not added to a project that replaces the startup project.
     /// </summary>
-    [Test]
+    [Fact]
     public async Task DefaultStartupNotAddedToOtherProjectsAsync()
     {
         ResourceStream defaultStartupSolution = SlnAssets.LoadResource("DefaultStartup.slnx");
