@@ -37,6 +37,15 @@ internal sealed partial class XmlProject
             modified = true;
         }
 
+        // The model doesn't track DefaultStartup, so restore it from what was read from the file.
+        // This keeps the attribute when the project element is recreated (moved to a different folder, folder renamed).
+        bool defaultStartup = this.Root.DefaultStartupProjects.Contains(modelProject.FilePath);
+        if (this.DefaultStartup != defaultStartup)
+        {
+            this.DefaultStartup = defaultStartup;
+            modified = true;
+        }
+
         // BuildDependencies
         modified |= this.ApplyModelItemsToXml(
             itemRefs: modelProject.Dependencies?.ToList(dependencyProject => this.Root.ConvertToUserPath(dependencyProject.FilePath)),
