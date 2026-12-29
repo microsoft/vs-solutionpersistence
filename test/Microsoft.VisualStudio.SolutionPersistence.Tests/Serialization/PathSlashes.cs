@@ -11,6 +11,37 @@ namespace Serialization;
 public sealed class PathSlashes
 {
     /// <summary>
+    /// Adding the same path with different separators must fail before serialization.
+    /// </summary>
+    [Fact]
+    public void DuplicateProjectPaths()
+    {
+        SolutionModel solution = new SolutionModel();
+        SolutionProjectModel project = solution.AddProject(@"Core\Lib.csproj");
+
+        SolutionArgumentException exception = Assert.Throws<SolutionArgumentException>(() => solution.AddProject("Core/Lib.csproj"));
+        Assert.Equal(SolutionErrorType.DuplicateItemRef, exception.Type);
+        Assert.Same(project, Assert.Single(solution.SolutionProjects));
+    }
+
+    /// <summary>
+    /// Project paths use the platform separator even when set directly on the model.
+    /// </summary>
+    [Fact]
+    public void ProjectPathLookup()
+    {
+        SolutionModel solution = new SolutionModel();
+        SolutionProjectModel project = solution.AddProject("Core/Lib.csproj");
+        Assert.Equal(Path.Join("Core", "Lib.csproj"), project.FilePath);
+        Assert.Same(project, solution.FindProject(@"Core\Lib.csproj"));
+
+        project.FilePath = @"Src\Core/Lib.csproj";
+        Assert.Equal(Path.Join("Src", "Core", "Lib.csproj"), project.FilePath);
+        Assert.Same(project, solution.FindProject("Src/Core/Lib.csproj"));
+        Assert.Null(solution.FindProject("Core/Lib.csproj"));
+    }
+
+    /// <summary>
     /// Validates that the model correctly converts paths to the current environment's directory separator
     /// and that model references work correctly.
     /// </summary>
