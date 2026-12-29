@@ -108,6 +108,7 @@ public sealed class SolutionProjectModel : SolutionItemModel
         [MemberNotNull(nameof(filePath), nameof(Extension))]
         set
         {
+            value = PathExtensions.ConvertToModel(value);
             if (!StringComparer.OrdinalIgnoreCase.Equals(this.filePath, value) || this.Extension is null)
             {
                 if (this.Solution.FindProject(value) is not null)

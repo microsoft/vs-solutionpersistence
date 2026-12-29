@@ -3,6 +3,7 @@
 
 using System.Linq;
 using Microsoft.VisualStudio.SolutionPersistence.Serializer.Xml;
+using Microsoft.VisualStudio.SolutionPersistence.Utilities;
 
 namespace Microsoft.VisualStudio.SolutionPersistence.Model;
 
@@ -350,7 +351,7 @@ public sealed class SolutionModel : PropertyContainerModel
     {
         Argument.ThrowIfNullOrEmpty(path, nameof(path));
 
-        return ModelHelper.FindByItemRef(this.solutionProjects, path);
+        return ModelHelper.FindByItemRef(this.solutionProjects, PathExtensions.ConvertToModel(path));
     }
 
     /// <summary>
