@@ -136,18 +136,9 @@ internal sealed partial class XmlSolution(SlnxFile file, XmlElement element) :
             configurations.AddToModel(solutionModel);
         }
 
-        // Create default configurations if they weren't provided by the Configurations section.
-        // Add default build types (Debug/Release) if not specified.
-        if (solutionModel.BuildTypes.IsNullOrEmpty() && solutionModel.SolutionProjects.Count > 0)
+        if (solutionModel.SolutionProjects.Count > 0)
         {
-            solutionModel.AddBuildType(BuildTypeNames.Debug);
-            solutionModel.AddBuildType(BuildTypeNames.Release);
-        }
-
-        // Add default platform (Any CPU) if not specified.
-        if (solutionModel.Platforms.IsNullOrEmpty() && solutionModel.SolutionProjects.Count > 0)
-        {
-            solutionModel.AddPlatform(PlatformNames.AnySpaceCPU);
+            solutionModel.AddMissingDefaultConfigurations();
         }
 
         foreach (XmlProperties properties in this.propertyBags.GetItems())

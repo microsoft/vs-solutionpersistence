@@ -52,6 +52,39 @@ public sealed class Configurations
     }
 
     /// <summary>
+    /// Adding the first project to a blank .slnx should not require reopening it to get the default configurations.
+    /// </summary>
+    [Fact]
+    public async Task FirstProjectInBlankSlnxAsync()
+    {
+        ResourceStream blank = SlnAssets.XmlSlnxBlank;
+        SolutionModel solution = await SolutionSerializers.SlnXml.OpenAsync(blank.Stream, CancellationToken.None);
+
+        _ = solution.AddProject("App.csproj");
+        Assert.Equal(["Debug", "Release"], solution.BuildTypes);
+        Assert.Equal(["Any CPU"], solution.Platforms);
+
+        (SolutionModel reopened, _) = await SaveAndReopenModelAsync(SolutionSerializers.SlnXml, solution);
+        Assert.Equal(solution.BuildTypes, reopened.BuildTypes);
+        Assert.Equal(solution.Platforms, reopened.Platforms);
+    }
+
+    /// <summary>
+    /// An explicit platform should be kept when adding the first project.
+    /// </summary>
+    [Fact]
+    public async Task FirstProjectWithCustomPlatformAsync()
+    {
+        ResourceStream blank = SlnAssets.XmlSlnxBlank;
+        SolutionModel solution = await SolutionSerializers.SlnXml.OpenAsync(blank.Stream, CancellationToken.None);
+        solution.AddPlatform("x64");
+
+        _ = solution.AddProject("App.csproj");
+        Assert.Equal(["Debug", "Release"], solution.BuildTypes);
+        Assert.Equal(["x64"], solution.Platforms);
+    }
+
+    /// <summary>
     /// A malformed .sln file can be missing configurations. This test validates that the model can handle this.
     /// </summary>
     [Fact]

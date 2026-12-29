@@ -223,7 +223,13 @@ public sealed class SolutionModel : PropertyContainerModel
             this.ProjectTypeTable.GetProjectTypeId(projectTypeName, Path.GetExtension(filePath.AsSpan())) ??
             throw new SolutionArgumentException(string.Format(Errors.InvalidProjectTypeReference_Args1, projectTypeName), nameof(projectTypeName), SolutionErrorType.InvalidProjectTypeReference);
 
-        return this.AddProject(filePath, projectTypeName ?? string.Empty, projectTypeId, folder);
+        SolutionProjectModel project = this.AddProject(filePath, projectTypeName ?? string.Empty, projectTypeId, folder);
+        if (this.solutionProjects.Count == 1 && this.SerializerExtension is SlnXmlModelExtension)
+        {
+            this.AddMissingDefaultConfigurations();
+        }
+
+        return project;
     }
 
     /// <summary>
@@ -544,6 +550,23 @@ public sealed class SolutionModel : PropertyContainerModel
         if (this.suspendProjectValidation)
         {
             throw new InvalidOperationException();
+        }
+    }
+
+    /// <summary>
+    /// Fills in the implicit build types and platform for a non-empty .slnx solution.
+    /// </summary>
+    internal void AddMissingDefaultConfigurations()
+    {
+        if (this.solutionBuildTypes.Count == 0)
+        {
+            this.AddBuildType(BuildTypeNames.Debug);
+            this.AddBuildType(BuildTypeNames.Release);
+        }
+
+        if (this.solutionPlatforms.Count == 0)
+        {
+            this.AddPlatform(PlatformNames.AnySpaceCPU);
         }
     }
 
