@@ -67,6 +67,14 @@ public abstract class SolutionItemModel : PropertyContainerModel
 
                 Guid? oldId = this.id ?? this.defaultId;
                 this.id = value == this.DefaultId ? null : value.NullIfEmpty();
+
+                // A renamed project may already own the ID derived from this path.
+                // Keep its lookup intact while the reader assigns the new item's explicit ID.
+                if (this.id is null && this.Solution.FindItemById(this.DefaultId) is SolutionItemModel owner && !ReferenceEquals(owner, this))
+                {
+                    this.id = Guid.NewGuid();
+                }
+
                 this.Solution.OnUpdateId(this, oldId);
             }
         }

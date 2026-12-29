@@ -45,6 +45,26 @@ public class RoundTripClassicSln
     [Fact]
     public Task ReportProjectAsync() => TestRoundTripSerializerAsync(SlnAssets.LoadResource("Report Project.sln"));
 
+    [Fact]
+    public async Task ProjectIdMatchesAnotherProjectsDefaultIdAsync()
+    {
+        SolutionModel model = new SolutionModel();
+        model.AddBuildType("Debug");
+        model.AddPlatform("Any CPU");
+        SolutionProjectModel first = model.AddProject("A.csproj");
+        SolutionProjectModel second = model.AddProject("B.csproj");
+
+        // A renamed project can retain the ID derived from a path that is later reused.
+        Guid originalId = second.Id;
+        second.Id = new Guid("e5664c5c-c695-439a-bfff-98f0412c4f15");
+        first.Id = originalId;
+
+        (SolutionModel reopened, FileContents original) = await SaveAndReopenModelAsync(SolutionSerializers.SlnFileV12, model);
+        Assert.Same(reopened.FindProject("A.csproj"), reopened.FindItemById(originalId));
+        Assert.Same(reopened.FindProject("B.csproj"), reopened.FindItemById(second.Id));
+        AssertSolutionsAreEqual(original, await reopened.ToLinesAsync(SolutionSerializers.SlnFileV12));
+    }
+
     [Theory]
     [MemberData(nameof(ClassicSlnFiles))]
     public Task AllClassicSolutionAsync(ResourceName sampleFile)
